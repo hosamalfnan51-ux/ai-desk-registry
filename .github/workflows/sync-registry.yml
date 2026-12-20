@@ -1,0 +1,36 @@
+name: Daily AI Desk OS Registry Sync
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync live free AI models and check tool health
+        run: node scripts/update-registry.mjs
+
+      - name: Commit updated registry.json if changed
+        run: |
+          if git diff --quiet public/registry.json; then
+            echo "No changes to public/registry.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/registry.json
+          git commit -m "chore: auto-sync free AI tools registry"
+          git push
